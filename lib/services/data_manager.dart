@@ -6,8 +6,9 @@ import 'woo_service.dart';
 
 class DataManager {
   final WooService api = WooService();
-  // Memory only: reopening a category keeps its order until the app restarts.
-  static final Map<int, Future<List<dynamic>>> _sessionCategoryProducts = {};
+  // Each category screen owns a manager: keep pagination stable for that visit,
+  // while reopening the category creates a freshly shuffled order.
+  final Map<int, Future<List<dynamic>>> _sessionCategoryProducts = {};
   static bool _hasFetchedGroupedCategoriesThisLaunch = false;
 
   static const String homeProductsKey = "home_products";

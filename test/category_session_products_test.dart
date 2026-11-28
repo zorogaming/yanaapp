@@ -14,8 +14,9 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'category_98765_all_v2': encoded,
       });
-      final first = await DataManager().getCategoryProducts(98765);
-      final second = await DataManager().getCategoryProducts(98765);
+      final manager = DataManager();
+      final first = await manager.getCategoryProducts(98765);
+      final second = await manager.getCategoryProducts(98765);
       expect(second, first);
       expect(
         first.map((p) => p['id']).toSet(),
@@ -23,13 +24,19 @@ void main() {
       );
       // Returning a list to callers must not let them mutate the session order.
       first.clear();
-      expect(await DataManager().getCategoryProducts(98765), second);
+      expect(await manager.getCategoryProducts(98765), second);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('category_98765_all_v2'), encoded);
       final pages = [
         for (var i = 0; i < second.length; i += 20) second.skip(i).take(20),
       ].expand((page) => page).toList();
       expect(pages, second);
+      // Opening another category screen reshuffles without changing this visit.
+      final reopened = await DataManager().getCategoryProducts(98765);
+      expect(reopened.first['id'], isNot(second.first['id']));
+      expect(reopened.map((p) => p['id']).toSet(),
+          original.map((p) => p['id']).toSet());
+      expect(await manager.getCategoryProducts(98765), second);
     },
   );
   test('next session does not repeat the previous first product', () async {

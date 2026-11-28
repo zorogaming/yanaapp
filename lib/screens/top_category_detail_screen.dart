@@ -667,7 +667,7 @@ class _MotorcycleAccessoriesRemoteTabsState
 
   Widget _buildBrandAvatar(MotorcycleAccessoryTab item, AppThemePalette palette) {
     final imageUrl = item.imageUrl.trim();
-    final hasImage = imageUrl.trim().toLowerCase().startsWith("http");
+    final hasImage = hasOriginalCategoryImage(imageUrl);
     return Container(
       width: 42,
       height: 42,
@@ -699,7 +699,7 @@ class _MotorcycleAccessoriesRemoteTabsState
     required double width,
     required double height,
   }) {
-    final hasImage = model.imageUrl.trim().toLowerCase().startsWith("http");
+    final hasImage = hasOriginalCategoryImage(model.imageUrl);
     final categoryId = model.categoryId;
     return SizedBox(
       width: width,
@@ -1088,7 +1088,7 @@ List<MotorcycleAccessoryTab> sortMotorcycleTabsByPhotos(
 }
 
 bool _hasDisplayImage(MotorcycleAccessoryTab item) {
-  return item.imageUrl.trim().toLowerCase().startsWith("http");
+  return hasOriginalCategoryImage(item.imageUrl);
 }
 
 MotorcycleAccessoryTab _withWordPressCategoryImage(
@@ -1100,9 +1100,11 @@ MotorcycleAccessoryTab _withWordPressCategoryImage(
       .toList();
   final category = categoryByKey[_normalizeCategoryKey(item.title)];
   final categoryImage = _categoryImageUrl(category);
-  final resolvedImage = item.imageUrl.trim().toLowerCase().startsWith("http")
-      ? item.imageUrl
-      : categoryImage;
+  final resolvedImage = hasOriginalCategoryImage(categoryImage)
+      ? categoryImage
+      : hasOriginalCategoryImage(item.imageUrl)
+          ? item.imageUrl
+          : '';
   final categoryId = item.categoryId ?? _categoryId(category);
 
   return MotorcycleAccessoryTab(
@@ -1124,7 +1126,7 @@ String _categoryImageUrl(Map<String, dynamic>? category) {
   final image = category["image"];
   if (image is Map && image["src"] != null) {
     final src = image["src"].toString().trim();
-    if (src.toLowerCase().startsWith("http")) return src;
+    if (hasOriginalCategoryImage(src)) return src;
   }
   return "";
 }

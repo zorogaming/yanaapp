@@ -37,9 +37,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
       await player.setReleaseMode(ReleaseMode.stop);
       await player.setVolume(1.0);
       final bytes = await rootBundle.load('assets/ordersound.mp3');
-      await player.play(
-        BytesSource(bytes.buffer.asUint8List()),
-      );
+      await player.play(BytesSource(bytes.buffer.asUint8List()));
     } catch (_) {
       // Ignore audio errors so order success UI still opens instantly.
     }
@@ -95,29 +93,30 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                   child: FutureBuilder<Map<String, dynamic>>(
                     future: _orderFuture,
                     builder: (context, snapshot) {
-                      final status =
-                          (snapshot.data?['status'] ?? '').toString();
+                      final status = (snapshot.data?['status'] ?? '')
+                          .toString();
                       final isPendingConfirmation =
                           widget.confirmationPending ||
-                              _isPaymentConfirmationPending(snapshot.data);
-                      final isFailed = status == 'failed' ||
+                          _isPaymentConfirmationPending(snapshot.data);
+                      final isFailed =
+                          status == 'failed' ||
                           status == 'cancelled' ||
                           status == 'refunded';
                       final title = isPendingConfirmation
                           ? 'Payment Received'
                           : isFailed
-                              ? 'Order Needs Review'
-                              : 'Order Placed';
+                          ? 'Order Needs Review'
+                          : 'Order Placed';
                       final message = isPendingConfirmation
                           ? 'Your payment is received. We are confirming the order status and it will update shortly.'
                           : isFailed
-                              ? 'We found an issue with this order status. Please contact support with this order ID.'
-                              : 'Your order has been placed successfully and is now being prepared.';
+                          ? 'If your payment has been deducted but the order status shows Failed or Cancelled, please do not worry. Please call Customer Care and inform them that this can happen. Customer Care will manually update the order status.'
+                          : 'Your order has been placed successfully and is now being prepared.';
                       final accent = isPendingConfirmation
                           ? Colors.amberAccent
                           : isFailed
-                              ? Colors.redAccent
-                              : successColor;
+                          ? Colors.redAccent
+                          : successColor;
 
                       return _buildResultPanel(
                         panelColor: panelColor,
@@ -182,10 +181,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
         child: Column(
           children: [
             const Spacer(),
-            _SuccessArt(
-              accentColor: accentColor,
-              iconColor: panelTextColor,
-            ),
+            _SuccessArt(accentColor: accentColor, iconColor: panelTextColor),
             const SizedBox(height: 28),
             Text(
               title,
@@ -243,7 +239,10 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                icon: const Icon(Icons.shopping_cart_checkout_rounded, size: 20),
+                icon: const Icon(
+                  Icons.shopping_cart_checkout_rounded,
+                  size: 20,
+                ),
                 label: const Text(
                   'Continue Shopping',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -261,10 +260,7 @@ class _SuccessArt extends StatelessWidget {
   final Color accentColor;
   final Color iconColor;
 
-  const _SuccessArt({
-    required this.accentColor,
-    required this.iconColor,
-  });
+  const _SuccessArt({required this.accentColor, required this.iconColor});
 
   @override
   Widget build(BuildContext context) {
@@ -305,11 +301,7 @@ class _SuccessArt extends StatelessWidget {
               ),
             ),
           ),
-          Icon(
-            Icons.thumb_up_alt_outlined,
-            color: iconColor,
-            size: 118,
-          ),
+          Icon(Icons.thumb_up_alt_outlined, color: iconColor, size: 118),
         ],
       ),
     );

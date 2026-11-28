@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -83,7 +84,30 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
     final prefs = await SharedPreferences.getInstance();
     final cached = prefs.getString(cacheKey);
     final cachedVersion = (prefs.getString(versionKey) ?? "").trim();
-    final currentVersion = (await WooService().fetchAppVersion())?.trim() ?? "";
+    final cachedItems = _decodeCachedCategories(cached);
+    // Show the last saved categories immediately. A slow or unavailable
+    // version endpoint should not keep the category page on its spinner.
+    if (!forceRefresh && cachedItems.isNotEmpty) {
+      onVersionLoaded?.call(cachedVersion);
+      unawaited(
+        _refreshCategoryCacheInBackground(
+          sourceUrl: sourceUrl,
+          cacheKey: cacheKey,
+          versionKey: versionKey,
+          fallbackItems: cachedItems,
+          cachedVersion: cachedVersion,
+          onVersionLoaded: onVersionLoaded,
+        ),
+      );
+      return cachedItems;
+    }
+
+    final currentVersion =
+        (await WooService().fetchAppVersion().timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => null,
+        ))?.trim() ??
+        "";
     onVersionLoaded?.call(currentVersion);
 
     final canUseCache =
@@ -134,6 +158,53 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
       return items;
     } catch (_) {
       return _decodeCachedCategories(cached);
+    }
+  }
+
+  static Future<void> _refreshCategoryCacheInBackground({
+    required String sourceUrl,
+    required String cacheKey,
+    required String versionKey,
+    required List<MotorcycleAccessoryTab> fallbackItems,
+    required String cachedVersion,
+    void Function(String version)? onVersionLoaded,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final currentVersion =
+          (await WooService().fetchAppVersion().timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => null,
+          ))?.trim() ??
+          "";
+      onVersionLoaded?.call(
+        currentVersion.isEmpty ? cachedVersion : currentVersion,
+      );
+      final response = await http
+          .get(Uri.parse(sourceUrl))
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return;
+      final parsed = parseMotorcycleAccessoryTabs(
+        utf8.decode(response.bodyBytes, allowMalformed: true),
+      );
+      if (parsed.isEmpty) return;
+      final wordpressCategories = await WooService()
+          .fetchAllCategories()
+          .timeout(const Duration(seconds: 10));
+      final items = sortMotorcycleTabsByPhotos(
+        applyWordPressCategoryImages(parsed, wordpressCategories),
+      );
+      if (items.isEmpty) return;
+      await prefs.setString(
+        cacheKey,
+        jsonEncode(items.map((item) => item.toMap()).toList()),
+      );
+      await prefs.setString(
+        versionKey,
+        currentVersion.isEmpty ? cachedVersion : currentVersion,
+      );
+    } catch (_) {
+      // Keep the cached list available when background refresh fails.
     }
   }
 
@@ -454,9 +525,6 @@ class _RailCategoryTile extends StatelessWidget {
       imageVersion,
       lightTheme: palette.isLight,
     );
-    final hasFallbackImage = item.imageUrl.trim().toLowerCase().startsWith(
-      "http",
-    );
     return Material(
       color: isSelected ? palette.surfaceSoft : palette.surface,
       child: InkWell(
@@ -508,19 +576,8 @@ class _RailCategoryTile extends StatelessWidget {
                         maxWidthDiskCache: 200,
                         placeholder: (context, _) =>
                             const CategoryFallbackImage(),
-                        errorWidget: (context, _, __) => hasFallbackImage
-                            ? CachedNetworkImage(
-                                imageUrl: item.imageUrl,
-                                cacheManager: CategoryImageCache.instance,
-                                fit: BoxFit.contain,
-                                memCacheWidth: 200,
-                                maxWidthDiskCache: 200,
-                                placeholder: (context, _) =>
-                                    const CategoryFallbackImage(),
-                                errorWidget: (context, _, __) =>
-                                    const CategoryFallbackImage(),
-                              )
-                            : const CategoryFallbackImage(),
+                        errorWidget: (context, _, __) =>
+                            const CategoryFallbackImage(),
                       ),
                     ),
                   ),
@@ -556,7 +613,7 @@ class _CategoryGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = item.imageUrl.trim().toLowerCase().startsWith("http");
+    final hasImage = hasOriginalCategoryImage(item.imageUrl);
     final palette = context.appPalette;
     return Material(
       color: Colors.transparent,

@@ -60,9 +60,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return status == "completed";
   }
 
-  List get _ongoingOrders => orders.where((order) => !_isCompletedOrder(order)).toList();
+  List get _ongoingOrders =>
+      orders.where((order) => !_isCompletedOrder(order)).toList();
 
-  List get _completedOrders => orders.where((order) => _isCompletedOrder(order)).toList();
+  List get _completedOrders =>
+      orders.where((order) => _isCompletedOrder(order)).toList();
 
   Color _statusColor(AppThemePalette palette, String status) {
     switch (status.trim().toLowerCase()) {
@@ -135,27 +137,27 @@ class _OrdersScreenState extends State<OrdersScreen> {
       body: isLoading
           ? const FullPageSkeleton()
           : _requiresLogin
-              ? _buildLoginState(palette)
-              : RefreshIndicator(
-                  onRefresh: loadOrders,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 26),
-                    children: [
-                      _buildSegmentedToggle(palette),
-                      const SizedBox(height: 22),
-                      if (visibleOrders.isEmpty)
-                        _buildEmptyState(palette)
-                      else
-                        ...visibleOrders.map(
-                          (order) => _buildOrderCard(
-                            palette,
-                            Map<String, dynamic>.from(order),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+          ? _buildLoginState(palette)
+          : RefreshIndicator(
+              onRefresh: loadOrders,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 26),
+                children: [
+                  _buildSegmentedToggle(palette),
+                  const SizedBox(height: 22),
+                  if (visibleOrders.isEmpty)
+                    _buildEmptyState(palette)
+                  else
+                    ...visibleOrders.map(
+                      (order) => _buildOrderCard(
+                        palette,
+                        Map<String, dynamic>.from(order),
+                      ),
+                    ),
+                ],
+              ),
+            ),
     );
   }
 
@@ -197,7 +199,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: palette.accent,
                 foregroundColor: palette.onAccent,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 14,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -280,7 +285,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Widget _buildEmptyState(AppThemePalette palette) {
-    final title = _showCompleted ? "No Completed Orders!" : "No Ongoing Orders!";
+    final title = _showCompleted
+        ? "No Completed Orders!"
+        : "No Ongoing Orders!";
     final subtitle = _showCompleted
         ? "You don't have any completed orders yet."
         : "You don't have any ongoing orders at this time.";
@@ -333,7 +340,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final status = (order["status"] ?? "").toString();
     final total = (order["total"] ?? "").toString();
     final createdAt = (order["date_created"] ?? "").toString();
-    final dateLabel = createdAt.length >= 10 ? createdAt.substring(0, 10) : createdAt;
+    final dateLabel = createdAt.length >= 10
+        ? createdAt.substring(0, 10)
+        : createdAt;
     final statusColor = _statusColor(palette, status);
 
     return Container(
@@ -382,7 +391,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor.withOpacity(0.14),
                   borderRadius: BorderRadius.circular(999),
@@ -397,6 +409,26 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 ),
               ),
             ],
+          ),
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEF4444).withOpacity(0.06),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: const Color(0xFFEF4444).withOpacity(0.18),
+              ),
+            ),
+            child: const Text(
+              "Note: If your payment was deducted but the order status shows Failed or Cancelled, please don't worry. This can occasionally happen. Please contact Customer Care, who can verify the payment and manually update your order status.",
+              style: TextStyle(
+                color: Color(0xFFB91C1C),
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           Row(

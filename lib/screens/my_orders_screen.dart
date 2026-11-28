@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/woo_service.dart';
 import '../widgets/skeletons.dart';
+import 'order_detail_screen.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   final int customerId;
@@ -124,7 +125,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                           Flexible(
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: statusColor.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(20),
@@ -147,10 +150,43 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                           ),
                         ],
                       ),
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 10),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.06),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Colors.red.withOpacity(0.18),
+                          ),
+                        ),
+                        child: const Text(
+                          "Note: If your payment was deducted but the order status shows Failed or Cancelled, please don't worry. This can occasionally happen. Please contact Customer Care, who can verify the payment and manually update your order status.",
+                          style: TextStyle(
+                            color: Colors.red,
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 10),
                       Text(
                         "Date: ${order['date_created']}",
                         style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => OrderDetailScreen(order: order),
+                            ),
+                          ),
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label: const Text('View Details'),
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Row(

@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 const _lime = Color(0xFFB6F21E);
 
 Widget buildYanaHeader({
+  required BuildContext context,
   required int cartCount,
   required VoidCallback onWalletTap,
   required VoidCallback onLoginTap,

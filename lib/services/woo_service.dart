@@ -9,8 +9,6 @@ import '../models/paginated_products_result.dart';
 import 'auth_service.dart';
 
 class WooService {
-  static const String _fallbackCategoryImage =
-      "https://yanaworldwide.store/Yanaapp/Blank.jpg";
   static const String _appVersionCacheKey = "app_version_cache";
   static const String _appVersionFetchedAtKey = "app_version_fetched_at";
   static const String _defaultTaxClassKey = "__standard__";
@@ -764,7 +762,7 @@ class WooService {
             return normalized;
           }
 
-          normalized["image"] = {"src": _fallbackCategoryImage};
+          normalized["image"] = null;
           return normalized;
         }).toList();
 
@@ -831,7 +829,7 @@ class WooService {
 
         final image = normalized["image"];
         if (image is! Map || image["src"] == null) {
-          normalized["image"] = {"src": _fallbackCategoryImage};
+          normalized["image"] = null;
         }
         matched.add(normalized);
       }

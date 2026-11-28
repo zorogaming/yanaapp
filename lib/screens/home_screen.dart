@@ -1936,7 +1936,7 @@ class _HomeScreenState extends State<HomeScreen>
     final startBox = startContext.findRenderObject() as RenderBox?;
     final endBox =
         _searchBoxKey.currentContext?.findRenderObject() as RenderBox?;
-    if (overlay == null || startBox == null || endBox == null) {
+    if (startBox == null || endBox == null) {
       _fillSearchFromBadge(trimmed);
       return;
     }
@@ -2937,7 +2937,6 @@ class _HomeScreenState extends State<HomeScreen>
                         onTap: () => _openHomeCategoryGroup(
                           title: group.key,
                           categories: children,
-                          imageVersion: imageVersion,
                         ),
                       ),
                     );
@@ -2953,9 +2952,8 @@ class _HomeScreenState extends State<HomeScreen>
   void _openHomeCategoryGroup({
     required String title,
     required List<Map<String, dynamic>> categories,
-    required String imageVersion,
   }) {
-    final categoryImagesFuture = _precacheHomeCategoryGroupImages(categories);
+    final categoryImagesFuture = Future<void>.value();
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (pageContext) => FutureBuilder<void>(
@@ -3052,7 +3050,6 @@ class _HomeScreenState extends State<HomeScreen>
                                         imageUrl: _homeCategoryImageUrl(
                                           category,
                                         ),
-                                        fallbackImageUrl: '',
                                         onTap: () {
                                           Navigator.of(gridContext).push(
                                             MaterialPageRoute(
@@ -3081,34 +3078,6 @@ class _HomeScreenState extends State<HomeScreen>
         ),
       ),
     );
-  }
-
-  Future<void> _precacheHomeCategoryGroupImages(
-    List<Map<String, dynamic>> categories,
-  ) async {
-    final imageUrls = <String>{};
-    for (final category in categories.take(9)) {
-      final fallbackImage = _homeCategoryImageUrl(category);
-      if (fallbackImage.toLowerCase().startsWith('http')) {
-        imageUrls.add(fallbackImage);
-      }
-    }
-    if (imageUrls.isEmpty || !mounted) return;
-
-    await Future.wait<void>(
-      imageUrls.map((url) async {
-        try {
-          await precacheImage(
-            CachedNetworkImageProvider(
-              url,
-              maxWidth: _homeCategoryImageCacheWidth,
-            ),
-            context,
-            onError: (_, __) {},
-          );
-        } catch (_) {}
-      }),
-    ).timeout(const Duration(seconds: 8), onTimeout: () => <void>[]);
   }
 
   Widget _buildInnerCategoryPageHeader(BuildContext pageContext) {
@@ -3417,12 +3386,10 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _buildHomeInnerCategoryCard({
     required String title,
     required String imageUrl,
-    required String fallbackImageUrl,
     required VoidCallback onTap,
   }) {
     final palette = context.appPalette;
-    final hasImage = imageUrl.toLowerCase().startsWith("http");
-    final hasFallbackImage = fallbackImageUrl.toLowerCase().startsWith("http");
+    final hasImage = hasOriginalCategoryImage(imageUrl);
     final radius = BorderRadius.circular(18);
 
     return Material(
@@ -3446,29 +3413,17 @@ class _HomeScreenState extends State<HomeScreen>
                   if (hasImage)
                     CachedNetworkImage(
                       imageUrl: imageUrl,
+                      cacheManager: CategoryImageCache.instance,
                       fit: BoxFit.contain,
                       memCacheWidth: _homeCategoryImageCacheWidth,
                       maxWidthDiskCache: _homeCategoryImageCacheWidth,
                       filterQuality: FilterQuality.low,
                       placeholder: (_, __) => const CategoryFallbackImage(),
-                      errorWidget: (_, __, ___) => hasFallbackImage
-                          ? AppCachedImage(
-                              url: fallbackImageUrl,
-                              fit: BoxFit.contain,
-                              memCacheWidth: _homeCategoryImageCacheWidth,
-                              maxWidthDiskCache: _homeCategoryImageCacheWidth,
-                              filterQuality: FilterQuality.low,
-                            )
-                          : const CategoryFallbackImage(),
+                      errorWidget: (_, __, ___) =>
+                          const CategoryFallbackImage(),
                     )
-                  else if (hasFallbackImage)
-                    AppCachedImage(
-                      url: fallbackImageUrl,
-                      fit: BoxFit.contain,
-                      memCacheWidth: _homeCategoryImageCacheWidth,
-                      maxWidthDiskCache: _homeCategoryImageCacheWidth,
-                      filterQuality: FilterQuality.low,
-                    ),
+                  else
+                    const CategoryFallbackImage(),
                   Positioned(
                     right: 7,
                     bottom: 7,
@@ -3532,9 +3487,9 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   String _homeCategoryImageUrl(Map<String, dynamic> category) {
-    final image = category["image"];
-    if (image is Map) return (image["src"] ?? "").toString().trim();
-    return "";
+    final image = category['image'];
+    if (image is Map) return (image['src'] ?? '').toString().trim();
+    return '';
   }
 
   String _homeCategoryFolderImageUrl(
@@ -4582,7 +4537,7 @@ class _HomeScreenState extends State<HomeScreen>
     final startBox = startContext.findRenderObject() as RenderBox?;
     final endBox =
         _cartIconKey.currentContext?.findRenderObject() as RenderBox?;
-    if (overlay == null || startBox == null || endBox == null) {
+    if (startBox == null || endBox == null) {
       _cartPulseController.forward(from: 0);
       return;
     }
@@ -7440,7 +7395,7 @@ class _RetryingHomeCategoryImageState
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.imageUrl.trim().toLowerCase().startsWith('http')) {
+    if (!hasOriginalCategoryImage(widget.imageUrl)) {
       return _loadingPlaceholder();
     }
 
