@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/skeletons.dart';
 import 'login_screen.dart';
 import 'order_detail_screen.dart';
+import 'tracking_webview_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -92,6 +93,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
         if (normalized.isEmpty) return "Unknown";
         return normalized[0].toUpperCase() + normalized.substring(1);
     }
+  }
+
+  String _trackingMobile(Map<String, dynamic> order) {
+    for (final key in ['billing', 'shipping']) {
+      final details = order[key];
+      if (details is! Map) continue;
+      for (final phoneKey in ['phone', 'mobile', 'mobile_number']) {
+        final value = (details[phoneKey] ?? '').toString().trim();
+        if (value.isNotEmpty) return value;
+      }
+    }
+    return '';
   }
 
   Future<void> _openLogin() async {
@@ -344,6 +357,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         ? createdAt.substring(0, 10)
         : createdAt;
     final statusColor = _statusColor(palette, status);
+    final trackingMobile = _trackingMobile(order);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -390,23 +404,67 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  _statusLabel(status),
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      _statusLabel(status),
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 2),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      if (trackingMobile.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'No mobile number is saved for this order.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => TrackingWebViewScreen(
+                            mobileNumber: trackingMobile,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.local_shipping_outlined, size: 15),
+                    label: const Text('Tracking'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.accent,
+                      backgroundColor: palette.accent.withOpacity(0.10),
+                      side: BorderSide(color: palette.accent.withOpacity(0.75)),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 34),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      textStyle: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

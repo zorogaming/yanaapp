@@ -52,6 +52,7 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
       cacheKey: _cacheKey,
       versionKey: _versionKey,
       onVersionLoaded: _handleImageVersion,
+      onItemsRefreshed: _handleCategoriesRefreshed,
     );
   }
 
@@ -61,6 +62,7 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
       cacheKey: _cacheKey,
       versionKey: _versionKey,
       onVersionLoaded: _handleImageVersion,
+      onItemsRefreshed: _handleCategoriesRefreshed,
     );
     setState(() {
       _selectedIndex = 0;
@@ -74,11 +76,17 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
     setState(() => _imageVersion = version);
   }
 
+  void _handleCategoriesRefreshed(List<MotorcycleAccessoryTab> categories) {
+    if (!mounted || categories.isEmpty) return;
+    setState(() => _categoriesFuture = Future.value(categories));
+  }
+
   static Future<List<MotorcycleAccessoryTab>> _loadCategories({
     required String sourceUrl,
     required String cacheKey,
     required String versionKey,
     void Function(String version)? onVersionLoaded,
+    void Function(List<MotorcycleAccessoryTab> categories)? onItemsRefreshed,
     bool forceRefresh = false,
   }) async {
     final prefs = await SharedPreferences.getInstance();
@@ -97,6 +105,7 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
           fallbackItems: cachedItems,
           cachedVersion: cachedVersion,
           onVersionLoaded: onVersionLoaded,
+          onItemsRefreshed: onItemsRefreshed,
         ),
       );
       return cachedItems;
@@ -168,6 +177,7 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
     required List<MotorcycleAccessoryTab> fallbackItems,
     required String cachedVersion,
     void Function(String version)? onVersionLoaded,
+    void Function(List<MotorcycleAccessoryTab> categories)? onItemsRefreshed,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     try {
@@ -203,6 +213,7 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
         versionKey,
         currentVersion.isEmpty ? cachedVersion : currentVersion,
       );
+      onItemsRefreshed?.call(items);
     } catch (_) {
       // Keep the cached list available when background refresh fails.
     }
@@ -639,9 +650,9 @@ class _CategoryGridCard extends StatelessWidget {
                           memCacheWidth: 200,
                           maxWidthDiskCache: 200,
                           placeholder: (context, _) =>
-                              const CategoryFallbackImage(),
+                              const ColoredBox(color: Colors.white),
                           errorWidget: (context, _, __) =>
-                              const CategoryFallbackImage(),
+                              const ColoredBox(color: Colors.white),
                         )
                       : const CategoryFallbackImage(),
                 ),
@@ -673,11 +684,13 @@ String _categoryFolderImageUrl(
   String imageVersion, {
   required bool lightTheme,
 }) {
-  final imageName = title
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp(r"[^a-z0-9]+"), "_")
-      .replaceAll(RegExp(r"^_+|_+$"), "");
+  final imageName = title.trim().toUpperCase() == 'TRIUMPH'
+      ? 'TRIUMPH'
+      : title
+            .trim()
+            .toLowerCase()
+            .replaceAll(RegExp(r"[^a-z0-9]+"), "_")
+            .replaceAll(RegExp(r"^_+|_+$"), "");
   final imageFolder = lightTheme ? 'catiimglight' : 'catimg';
   final versionQuery = imageVersion.trim().isEmpty
       ? ''

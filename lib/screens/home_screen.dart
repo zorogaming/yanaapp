@@ -31,6 +31,7 @@ import 'profile_screen.dart';
 import 'ride_community_screen.dart';
 import 'riding_groups_screen.dart';
 import 'search_result_screen.dart';
+import 'used_bike_marketplace_screen.dart';
 import 'wallet_screen.dart';
 import '../services/data_manager.dart';
 import '../services/category_image_cache.dart';
@@ -3411,16 +3412,13 @@ class _HomeScreenState extends State<HomeScreen>
                 children: [
                   const ColoredBox(color: Colors.white),
                   if (hasImage)
-                    CachedNetworkImage(
+                    _RetryingHomeCategoryImage(
+                      debugLabel: title,
                       imageUrl: imageUrl,
-                      cacheManager: CategoryImageCache.instance,
                       fit: BoxFit.contain,
                       memCacheWidth: _homeCategoryImageCacheWidth,
-                      maxWidthDiskCache: _homeCategoryImageCacheWidth,
-                      filterQuality: FilterQuality.low,
-                      placeholder: (_, __) => const CategoryFallbackImage(),
-                      errorWidget: (_, __, ___) =>
-                          const CategoryFallbackImage(),
+                      showFallbackWhileLoading: false,
+                      retryDelay: const Duration(seconds: 5),
                     )
                   else
                     const CategoryFallbackImage(),
@@ -3497,11 +3495,13 @@ class _HomeScreenState extends State<HomeScreen>
     String imageVersion, {
     required bool lightTheme,
   }) {
-    final imageName = title
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r"[^a-z0-9]+"), "_")
-        .replaceAll(RegExp(r"^_+|_+$"), "");
+    final imageName = title.trim().toUpperCase() == "TRIUMPH"
+        ? "TRIUMPH"
+        : title
+              .trim()
+              .toLowerCase()
+              .replaceAll(RegExp(r"[^a-z0-9]+"), "_")
+              .replaceAll(RegExp(r"^_+|_+$"), "");
     if (imageName.isEmpty) return "";
     final version = imageVersion.trim();
     final versionQuery = version.isEmpty
@@ -6326,7 +6326,163 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _buildBikeActionButton(
+                  headline: "BUY A",
+                  highlight: "BIKE",
+                  backgroundAsset: "assets/sale/buy_bike_tile.png",
+                  isSell: false,
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const UsedBikeMarketplaceScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildBikeActionButton(
+                  headline: "SELL",
+                  highlight: "YOUR BIKE",
+                  backgroundAsset: "assets/sale/sell_bike_tile.png",
+                  isSell: true,
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const UsedBikeSellScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBikeActionButton({
+    required String headline,
+    required String highlight,
+    required String backgroundAsset,
+    required bool isSell,
+    required VoidCallback onPressed,
+  }) {
+    final frameColor = isSell
+        ? const Color(0xFFFFC45C)
+        : const Color(0xFFC6FF00);
+    return SizedBox(
+      height: 58,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(21),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Ink(
+            decoration: BoxDecoration(
+              border: Border.all(color: frameColor, width: 1.4),
+              borderRadius: BorderRadius.circular(21),
+              image: DecorationImage(
+                image: AssetImage(backgroundAsset),
+                fit: BoxFit.cover,
+                alignment: Alignment.centerLeft,
+              ),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withOpacity(.08),
+                        Colors.black.withOpacity(.62),
+                      ],
+                      stops: const [0, .44, 1],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 76,
+                  right: 43,
+                  top: 0,
+                  bottom: 0,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          headline,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            height: 1,
+                            fontWeight: FontWeight.w900,
+                            fontStyle: FontStyle.italic,
+                            letterSpacing: .25,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          highlight,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: Color(0xFFC6FF00),
+                            fontSize: 16,
+                            height: 1,
+                            fontWeight: FontWeight.w900,
+                            fontStyle: FontStyle.italic,
+                            letterSpacing: .1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: 9,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: Container(
+                      width: 27,
+                      height: 27,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFC6FF00),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: Colors.black,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -7325,12 +7481,16 @@ class _RetryingHomeCategoryImage extends StatefulWidget {
     required this.imageUrl,
     required this.fit,
     required this.memCacheWidth,
+    this.showFallbackWhileLoading = true,
+    this.retryDelay = const Duration(seconds: 20),
   });
 
   final String debugLabel;
   final String imageUrl;
   final BoxFit fit;
   final int memCacheWidth;
+  final bool showFallbackWhileLoading;
+  final Duration retryDelay;
 
   @override
   State<_RetryingHomeCategoryImage> createState() =>
@@ -7362,7 +7522,7 @@ class _RetryingHomeCategoryImageState
 
   void _retryAfterDelay() {
     if (_retryTimer != null) return;
-    _retryTimer = Timer(const Duration(seconds: 20), () {
+    _retryTimer = Timer(widget.retryDelay, () {
       _retryTimer = null;
       if (!mounted) return;
       setState(() => _retryAttempt++);
@@ -7390,7 +7550,9 @@ class _RetryingHomeCategoryImageState
   }
 
   Widget _loadingPlaceholder() {
-    return const CategoryFallbackImage();
+    return widget.showFallbackWhileLoading
+        ? const CategoryFallbackImage()
+        : const ColoredBox(color: Colors.white);
   }
 
   @override

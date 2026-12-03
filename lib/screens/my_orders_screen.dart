@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/woo_service.dart';
 import '../widgets/skeletons.dart';
 import 'order_detail_screen.dart';
+import 'tracking_webview_screen.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   final int customerId;
@@ -57,6 +58,18 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       return 'PAYMENT RECEIVED, CONFIRMATION PENDING';
     }
     return status.toUpperCase();
+  }
+
+  String _trackingMobile(Map order) {
+    for (final key in ['billing', 'shipping']) {
+      final details = order[key];
+      if (details is! Map) continue;
+      for (final phoneKey in ['phone', 'mobile', 'mobile_number']) {
+        final value = (details[phoneKey] ?? '').toString().trim();
+        if (value.isNotEmpty) return value;
+      }
+    }
+    return '';
   }
 
   @override
@@ -122,30 +135,90 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: statusColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                _statusLabel(
-                                  status,
-                                  confirmationPending: confirmationPending,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: statusColor.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      _statusLabel(
+                                        status,
+                                        confirmationPending:
+                                            confirmationPending,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: statusColor,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: statusColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                                const SizedBox(width: 6),
+                                Builder(
+                                  builder: (context) {
+                                    final mobile = order is Map
+                                        ? _trackingMobile(order)
+                                        : '';
+                                    return OutlinedButton.icon(
+                                      onPressed: () {
+                                        if (mobile.isEmpty) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'No mobile number is saved for this order.',
+                                              ),
+                                            ),
+                                          );
+                                          return;
+                                        }
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                TrackingWebViewScreen(
+                                                  mobileNumber: mobile,
+                                                ),
+                                          ),
+                                        );
+                                      },
+                                      icon: const Icon(
+                                        Icons.local_shipping_outlined,
+                                        size: 15,
+                                      ),
+                                      label: const Text('Tracking'),
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        minimumSize: const Size(0, 36),
+                                        textStyle: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
-                              ),
+                              ],
                             ),
                           ),
                         ],
