@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -51,6 +52,7 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
       cacheKey: _cacheKey,
       versionKey: _versionKey,
       onVersionLoaded: _handleImageVersion,
+      onItemsRefreshed: _handleCategoriesRefreshed,
     );
   }
 
@@ -60,6 +62,7 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
       cacheKey: _cacheKey,
       versionKey: _versionKey,
       onVersionLoaded: _handleImageVersion,
+      onItemsRefreshed: _handleCategoriesRefreshed,
     );
     setState(() {
       _selectedIndex = 0;
@@ -73,17 +76,46 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
     setState(() => _imageVersion = version);
   }
 
+  void _handleCategoriesRefreshed(List<MotorcycleAccessoryTab> categories) {
+    if (!mounted || categories.isEmpty) return;
+    setState(() => _categoriesFuture = Future.value(categories));
+  }
+
   static Future<List<MotorcycleAccessoryTab>> _loadCategories({
     required String sourceUrl,
     required String cacheKey,
     required String versionKey,
     void Function(String version)? onVersionLoaded,
+    void Function(List<MotorcycleAccessoryTab> categories)? onItemsRefreshed,
     bool forceRefresh = false,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final cached = prefs.getString(cacheKey);
     final cachedVersion = (prefs.getString(versionKey) ?? "").trim();
-    final currentVersion = (await WooService().fetchAppVersion())?.trim() ?? "";
+
+    final cachedItems = _decodeCachedCategories(cached);
+    if (!forceRefresh && cachedItems.isNotEmpty) {
+      onVersionLoaded?.call(cachedVersion);
+      unawaited(
+        _refreshCategoryCacheInBackground(
+          sourceUrl: sourceUrl,
+          cacheKey: cacheKey,
+          versionKey: versionKey,
+          fallbackItems: cachedItems,
+          cachedVersion: cachedVersion,
+          onVersionLoaded: onVersionLoaded,
+          onItemsRefreshed: onItemsRefreshed,
+        ),
+      );
+      return cachedItems;
+    }
+
+    final currentVersion =
+        (await WooService().fetchAppVersion().timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => null,
+        ))?.trim() ??
+        "";
     onVersionLoaded?.call(currentVersion);
 
     final canUseCache =
@@ -134,6 +166,55 @@ class _ShopByCategoryScreenState extends State<ShopByCategoryScreen> {
       return items;
     } catch (_) {
       return _decodeCachedCategories(cached);
+    }
+  }
+
+  static Future<void> _refreshCategoryCacheInBackground({
+    required String sourceUrl,
+    required String cacheKey,
+    required String versionKey,
+    required List<MotorcycleAccessoryTab> fallbackItems,
+    required String cachedVersion,
+    void Function(String version)? onVersionLoaded,
+    void Function(List<MotorcycleAccessoryTab> categories)? onItemsRefreshed,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final currentVersion =
+          (await WooService().fetchAppVersion().timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => null,
+          ))?.trim() ??
+          "";
+      onVersionLoaded?.call(
+        currentVersion.isEmpty ? cachedVersion : currentVersion,
+      );
+      final response = await http
+          .get(Uri.parse(sourceUrl))
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return;
+      final parsed = parseMotorcycleAccessoryTabs(
+        utf8.decode(response.bodyBytes, allowMalformed: true),
+      );
+      if (parsed.isEmpty) return;
+      final wordpressCategories = await WooService()
+          .fetchAllCategories()
+          .timeout(const Duration(seconds: 10));
+      final items = sortMotorcycleTabsByPhotos(
+        applyWordPressCategoryImages(parsed, wordpressCategories),
+      );
+      if (items.isEmpty) return;
+      await prefs.setString(
+        cacheKey,
+        jsonEncode(items.map((item) => item.toMap()).toList()),
+      );
+      await prefs.setString(
+        versionKey,
+        currentVersion.isEmpty ? cachedVersion : currentVersion,
+      );
+      onItemsRefreshed?.call(items);
+    } catch (_) {
+      // Keep the cached list available when a background refresh fails.
     }
   }
 
@@ -556,7 +637,7 @@ class _CategoryGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = item.imageUrl.trim().toLowerCase().startsWith("http");
+    final hasImage = hasOriginalCategoryImage(item.imageUrl);
     final palette = context.appPalette;
     return Material(
       color: Colors.transparent,
@@ -582,9 +663,9 @@ class _CategoryGridCard extends StatelessWidget {
                           memCacheWidth: 200,
                           maxWidthDiskCache: 200,
                           placeholder: (context, _) =>
-                              const CategoryFallbackImage(),
+                              const ColoredBox(color: Colors.white),
                           errorWidget: (context, _, __) =>
-                              const CategoryFallbackImage(),
+                              const ColoredBox(color: Colors.white),
                         )
                       : const CategoryFallbackImage(),
                 ),
@@ -616,15 +697,16 @@ String _categoryFolderImageUrl(
   String imageVersion, {
   required bool lightTheme,
 }) {
-  final imageName = title
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp(r"[^a-z0-9]+"), "_")
-      .replaceAll(RegExp(r"^_+|_+$"), "");
+  final imageName = title.trim().toUpperCase() == 'TRIUMPH'
+      ? 'TRIUMPH'
+      : title
+            .trim()
+            .toLowerCase()
+            .replaceAll(RegExp(r"[^a-z0-9]+"), "_")
+            .replaceAll(RegExp(r"^_+|_+$"), "");
   final imageFolder = lightTheme ? 'catiimglight' : 'catimg';
   final versionQuery = imageVersion.trim().isEmpty
       ? ''
       : '?v=${Uri.encodeQueryComponent(imageVersion.trim())}';
   return 'https://yanaworldwide.store/Yanaapp/$imageFolder/$imageName.png$versionQuery';
 }
-

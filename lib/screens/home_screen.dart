@@ -3422,7 +3422,7 @@ class _HomeScreenState extends State<HomeScreen>
     required VoidCallback onTap,
   }) {
     final palette = context.appPalette;
-    final hasImage = imageUrl.toLowerCase().startsWith("http");
+    final hasImage = hasOriginalCategoryImage(imageUrl);
     final hasFallbackImage = fallbackImageUrl.toLowerCase().startsWith("http");
     final hasFallbackAsset = fallbackImageUrl.isNotEmpty && !hasFallbackImage;
     final radius = BorderRadius.circular(18);
@@ -3446,39 +3446,13 @@ class _HomeScreenState extends State<HomeScreen>
                 children: [
                   const ColoredBox(color: Colors.white),
                   if (hasImage)
-                    CachedNetworkImage(
+                    _RetryingHomeCategoryImage(
+                      debugLabel: title,
                       imageUrl: imageUrl,
                       fit: BoxFit.contain,
                       memCacheWidth: _homeCategoryImageCacheWidth,
-                      maxWidthDiskCache: _homeCategoryImageCacheWidth,
-                      filterQuality: FilterQuality.low,
-                      placeholder: (_, __) => hasFallbackAsset
-                          ? const CategoryFallbackImage()
-                          : const Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            ),
-                      errorWidget: (_, __, ___) => hasFallbackImage
-                          ? AppCachedImage(
-                              url: fallbackImageUrl,
-                              fit: BoxFit.contain,
-                              memCacheWidth: _homeCategoryImageCacheWidth,
-                              maxWidthDiskCache: _homeCategoryImageCacheWidth,
-                              filterQuality: FilterQuality.low,
-                            )
-                          : hasFallbackAsset
-                          ? const CategoryFallbackImage()
-                          : const Center(
-                              child: Icon(
-                                Icons.image_not_supported_outlined,
-                                color: Colors.black38,
-                              ),
-                            ),
+                      showFallbackWhileLoading: false,
+                      retryDelay: const Duration(seconds: 5),
                     )
                   else if (hasFallbackImage)
                     AppCachedImage(
@@ -3563,11 +3537,13 @@ class _HomeScreenState extends State<HomeScreen>
     String imageVersion, {
     required bool lightTheme,
   }) {
-    final imageName = title
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r"[^a-z0-9]+"), "_")
-        .replaceAll(RegExp(r"^_+|_+$"), "");
+    final imageName = title.trim().toUpperCase() == "TRIUMPH"
+        ? "TRIUMPH"
+        : title
+              .trim()
+              .toLowerCase()
+              .replaceAll(RegExp(r"[^a-z0-9]+"), "_")
+              .replaceAll(RegExp(r"^_+|_+$"), "");
     if (imageName.isEmpty) return "";
     final version = imageVersion.trim();
     final versionQuery = version.isEmpty
@@ -7525,12 +7501,16 @@ class _RetryingHomeCategoryImage extends StatefulWidget {
     required this.imageUrl,
     required this.fit,
     required this.memCacheWidth,
+    this.showFallbackWhileLoading = true,
+    this.retryDelay = const Duration(seconds: 20),
   });
 
   final String debugLabel;
   final String imageUrl;
   final BoxFit fit;
   final int memCacheWidth;
+  final bool showFallbackWhileLoading;
+  final Duration retryDelay;
 
   @override
   State<_RetryingHomeCategoryImage> createState() =>
@@ -7562,7 +7542,7 @@ class _RetryingHomeCategoryImageState
 
   void _retryAfterDelay() {
     if (_retryTimer != null) return;
-    _retryTimer = Timer(const Duration(seconds: 20), () {
+    _retryTimer = Timer(widget.retryDelay, () {
       _retryTimer = null;
       if (!mounted) return;
       setState(() => _retryAttempt++);
@@ -7590,12 +7570,14 @@ class _RetryingHomeCategoryImageState
   }
 
   Widget _loadingPlaceholder() {
-    return const SkeletonBox(radius: 16);
+    return widget.showFallbackWhileLoading
+        ? const CategoryFallbackImage()
+        : const ColoredBox(color: Colors.white);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.imageUrl.trim().toLowerCase().startsWith('http')) {
+    if (!hasOriginalCategoryImage(widget.imageUrl)) {
       return _loadingPlaceholder();
     }
 
@@ -7606,7 +7588,7 @@ class _RetryingHomeCategoryImageState
       fit: widget.fit,
       memCacheWidth: widget.memCacheWidth,
       filterQuality: FilterQuality.low,
-      placeholder: (_, __) => const SkeletonBox(radius: 16),
+      placeholder: (_, __) => const CategoryFallbackImage(),
       imageBuilder: (context, imageProvider) {
         _retryTimer?.cancel();
         _retryTimer = null;

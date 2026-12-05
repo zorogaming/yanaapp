@@ -187,7 +187,23 @@ class DataManager {
         final serverVersion = await api.fetchAppVersion();
         _hasFetchedGroupedCategoriesThisLaunch = true;
         if (serverVersion == null || serverVersion == savedVersion) {
-          return _decodeGroupedCategories(cachedData);
+          final cachedGroups = _decodeGroupedCategories(cachedData);
+          if (_hasUsableCategoryImage(cachedGroups)) return cachedGroups;
+
+          // Old cached category responses may predate category image data.
+          // Refresh once so current server image URLs replace local fallbacks.
+          try {
+            final refreshed = await api.fetchGroupedCategoriesWithData();
+            if (refreshed.isNotEmpty) {
+              final refreshedVersion = await api.fetchAppVersion() ?? "1";
+              await prefs.setString(homeCategoriesKey, jsonEncode(refreshed));
+              await prefs.setString(homeCategoriesVersionKey, refreshedVersion);
+              return refreshed;
+            }
+          } catch (_) {
+            // Keep cached categories available when the API is offline.
+          }
+          return cachedGroups;
         }
       }
 
@@ -224,6 +240,23 @@ class DataManager {
   Map<String, List> _decodeGroupedCategories(String cachedData) {
     final decoded = jsonDecode(cachedData) as Map<String, dynamic>;
     return decoded.map((key, value) => MapEntry(key, List.from(value)));
+  }
+
+  bool _hasUsableCategoryImage(Map<String, List> groups) {
+    for (final categories in groups.values) {
+      for (final raw in categories) {
+        if (raw is! Map) continue;
+        final image = raw["image"];
+        if (image is! Map) continue;
+        final source = (image["src"] ?? "").toString().trim().toLowerCase();
+        if (source.startsWith("https://") &&
+            !source.endsWith("/blank.jpg") &&
+            !source.contains("woocommerce-placeholder")) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   Future<List<String>> getTopBrandsNames() async {
