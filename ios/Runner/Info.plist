@@ -38,7 +38,11 @@
 		<key>NSFaceIDUsageDescription</key>
 		<string>Use Face ID to securely login to your account.</string>
 		<key>NSCameraUsageDescription</key>
-		<string>Allow camera access to take photos for your profile, orders, or customer support requests.</string>
+		<string>Take photos of your motorcycle for your free marketplace listing.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Select motorcycle photos to add to your marketplace listing.</string>
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>Save marketplace motorcycle photos to your photo library.</string>
 		<key>NSLocalNetworkUsageDescription</key>
 		<string>Allow local network access for Flutter debugging.</string>
 		<key>NSBonjourServices</key>

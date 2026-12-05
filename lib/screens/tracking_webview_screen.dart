@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class TrackingWebViewScreen extends StatefulWidget {
-  const TrackingWebViewScreen({super.key});
+  const TrackingWebViewScreen({super.key, this.mobileNumber});
+
+  final String? mobileNumber;
 
   static const String trackingUrl = 'https://yanaworldwide.store/track.php';
 
@@ -29,22 +31,25 @@ class _TrackingWebViewScreenState extends State<TrackingWebViewScreen> {
           },
         ),
       )
-      ..loadRequest(Uri.parse(TrackingWebViewScreen.trackingUrl));
+      ..loadRequest(_trackingUri());
+  }
+
+  Uri _trackingUri() {
+    final mobile = (widget.mobileNumber ?? '').trim();
+    final base = Uri.parse(TrackingWebViewScreen.trackingUrl);
+    if (mobile.isEmpty) return base;
+    return base.replace(queryParameters: {'mobile_number': mobile});
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tracking'),
-      ),
+      appBar: AppBar(title: const Text('Tracking')),
       body: Column(
         children: [
           if (_loadingProgress < 100)
             LinearProgressIndicator(value: _loadingProgress / 100),
-          Expanded(
-            child: WebViewWidget(controller: _controller),
-          ),
+          Expanded(child: WebViewWidget(controller: _controller)),
         ],
       ),
     );

@@ -39,6 +39,7 @@ import 'bike_garage_screen.dart';
 import 'motorcycle_service_station_screen.dart';
 import 'sale_products_screen.dart';
 import 'tracking_webview_screen.dart';
+import 'used_bike_marketplace_screen.dart';
 import 'top_category_detail_screen.dart';
 import 'shop_by_category_screen.dart';
 
@@ -6391,7 +6392,141 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _buildBikeActionButton(
+                  headline: 'BUY A',
+                  highlight: 'BIKE',
+                  backgroundAsset: 'assets/sale/buy_bike_tile.png',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const UsedBikeMarketplaceScreen(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildBikeActionButton(
+                  headline: 'SELL',
+                  highlight: 'YOUR BIKE',
+                  backgroundAsset: 'assets/sale/sell_bike_tile.png',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const UsedBikeSellScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBikeActionButton({
+    required String headline,
+    required String highlight,
+    required String backgroundAsset,
+    required VoidCallback onPressed,
+  }) {
+    return SizedBox(
+      height: 58,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Ink(
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFFC6FF00), width: 1.4),
+              borderRadius: BorderRadius.circular(18),
+              image: DecorationImage(
+                image: AssetImage(backgroundAsset),
+                fit: BoxFit.cover,
+              ),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withOpacity(.65),
+                      ],
+                      stops: const [0.35, 1],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 76,
+                  right: 42,
+                  top: 0,
+                  bottom: 0,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        headline,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        highlight,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: Color(0xFFC6FF00),
+                          fontSize: 15,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: 8,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFC6FF00),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: Colors.black,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
